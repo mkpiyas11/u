@@ -26,6 +26,36 @@ jobs:
           echo "GRADLE_DIR=$GRADLE_DIR" >> $GITHUB_ENV
           echo "Detected Gradle project at: $GRADLE_DIR"
 
+      - name: Fix Chaquopy repository & plugin resolution
+        run: |
+          cat << 'EOF' > "${{ env.GRADLE_DIR }}/settings.gradle"
+          pluginManagement {
+              repositories {
+                  google()
+                  maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+              resolutionStrategy {
+                  eachPlugin {
+                      if (requested.id.id == "com.chaquo.python") {
+                          useModule("com.chaquo.python:gradle:${requested.version}")
+                      }
+                  }
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "PIYASBOT"
+          include ':app'
+          EOF
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
